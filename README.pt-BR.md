@@ -28,6 +28,19 @@ Baixe `BrilhoTray-Setup-<versão>.exe` na página de [Releases](../../releases) 
 
 Clique com o botão esquerdo no sol para abrir o controle. Use a lista para escolher uma tela ou selecione **Todas as telas (igual)**. Clique com o botão direito para atualizar a detecção dos monitores ou sair.
 
+## Solução de problemas
+
+### Um monitor não aparece na lista ou só uma tela recebe o brilho
+
+O BrilhoTray lista apenas monitores que respondem ao controle de brilho DDC/CI. O Windows pode reconhecer uma tela mesmo quando o DDC/CI está desativado no próprio monitor.
+
+1. Abra o menu de configurações na tela (OSD) usando os botões ou o joystick físico do monitor.
+2. Procure **DDC/CI**, geralmente em **System/Sistema**, e coloque em **On/Ativado**. Os nomes dos menus variam conforme o modelo. No Acer V226HQL, o caminho é **Menu → System → DDC/CI → On**.
+3. Clique com o botão direito no ícone do sol do BrilhoTray, na bandeja do Windows, e escolha **Atualizar detecção**.
+4. Abra o controle novamente e confira se a tela aparece na lista. **Todas as telas (igual)** aplica o brilho a todas as telas compatíveis que aparecem ali.
+
+Se a tela continuar ausente, verifique se o monitor e a conexão (cabo, adaptador, dock ou KVM) permitem DDC/CI. Alguns monitores ou conexões não transmitem esse comando.
+
 ## Compilar o projeto
 
 Instale o .NET SDK 10 e o Inno Setup 6 ou 7 e execute no PowerShell:
