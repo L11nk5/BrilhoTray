@@ -28,6 +28,19 @@ Download `BrilhoTray-Setup-<version>.exe` from the [Releases](../../releases) pa
 
 Left-click the sun icon to open the control. Use the list to choose one display or select **All displays (same level)**. Right-click the icon to refresh monitor detection or exit the app.
 
+## Troubleshooting
+
+### A display is missing from the list, or only one display changes brightness
+
+BrilhoTray lists only displays that respond to DDC/CI brightness control. Windows may recognize a display even when DDC/CI is disabled in the display's own settings.
+
+1. Open the display's on-screen menu (OSD) using its physical buttons or joystick.
+2. Find **DDC/CI**, usually under **System**, and set it to **On**. Menu names vary by model. On the Acer V226HQL, the path is **Menu → System → DDC/CI → On**.
+3. Right-click the BrilhoTray sun icon in the Windows notification area and choose **Refresh monitor detection**.
+4. Reopen the control and check that the display appears in the list. **All displays (same level)** applies brightness to every compatible display shown there.
+
+If the display is still missing, check that the monitor and connection (cable, adapter, dock, or KVM) support DDC/CI. Some displays or connections do not pass these commands.
+
 ## Build from source
 
 Install the .NET 10 SDK and Inno Setup 6 or 7, then run in PowerShell:
