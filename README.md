@@ -1,2 +1,46 @@
 # BrilhoTray
-Controle de brilho DDC/CI para monitores Windows, com barra na bandeja e instalador
+
+**A lightweight Windows tray app for matching brightness across DDC/CI monitors.**
+
+[Leia em português](README.pt-BR.md)
+
+BrilhoTray puts a brightness slider next to the Windows notification area. Move it once to set every compatible connected monitor to the same brightness percentage.
+
+## Features
+
+- One tray slider applies a shared brightness level to all detected DDC/CI monitors.
+- Opens beside the notification area and uses each monitor's reported brightness range.
+- Optional Windows startup and desktop shortcuts during installation.
+- Self-contained x64 Windows installer; no separate .NET runtime installation is needed.
+- Per-user installation; administrator rights are not required.
+
+## Requirements and limits
+
+- Windows 10 or 11, 64-bit.
+- External displays need DDC/CI support enabled in their on-screen settings menu.
+- Some laptop panels, docks, adapters, KVM switches, and cables do not pass DDC/CI commands. A display that does not respond will be skipped.
+- The installer is currently unsigned. Windows may show its standard publisher warning until a release is signed.
+
+## Install
+
+Download `BrilhoTray-Setup-<version>.exe` from the [Releases](../../releases) page and run it. The setup can add an optional startup shortcut. After installation, open BrilhoTray from the Start menu; its sun icon appears in the notification area. If Windows hides the icon, open the tray's hidden-icons menu and drag it into view.
+
+Left-click the sun icon to open the slider. Right-click it to refresh monitor detection or exit the app.
+
+## Build from source
+
+Install the .NET 10 SDK and Inno Setup 6 or 7, then run in PowerShell:
+
+```powershell
+./scripts/build.ps1
+```
+
+The self-contained application is published to `work/publish/`; the installer is written to `dist/`.
+
+## GitHub releases
+
+Create and publish a GitHub Release with a version tag such as `v1.0.0`. The included GitHub Actions workflow builds the Windows installer and attaches it to that Release.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
