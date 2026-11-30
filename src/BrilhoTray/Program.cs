@@ -22,11 +22,13 @@ internal sealed class TrayApplicationContext : ApplicationContext
     private readonly NotifyIcon _tray;
     private readonly ContextMenuStrip _menu;
     private readonly Form _popup;
+    private readonly ComboBox _monitorSelector;
     private readonly TrackBar _slider;
     private readonly Label _value;
     private readonly Label _status;
     private readonly System.Windows.Forms.Timer _applyTimer;
     private readonly ToolStripMenuItem _scanItem;
+    private List<MonitorBrightness.MonitorInfo> _monitors = [];
     private bool _closing;
     private bool _settingInitialValue;
 
@@ -37,14 +39,26 @@ internal sealed class TrayApplicationContext : ApplicationContext
             Text = "Brilho das telas",
             FormBorderStyle = FormBorderStyle.FixedToolWindow,
             StartPosition = FormStartPosition.Manual,
-            ClientSize = new Size(340, 128),
+            ClientSize = new Size(340, 154),
             TopMost = true,
             ShowInTaskbar = false,
             Font = new Font("Segoe UI", 9f),
             MaximizeBox = false,
             MinimizeBox = false
         };
-        _popup.Deactivate += (_, _) => _popup.Hide();
+        _popup.Deactivate += (_, _) =>
+        {
+            if (!_closing && !_popup.IsDisposed)
+                _popup.Hide();
+        };
+        _popup.FormClosing += (_, e) =>
+        {
+            if (!_closing && e.CloseReason == CloseReason.UserClosing)
+            {
+                e.Cancel = true;
+                _popup.Hide();
+            }
+        };
 
         var title = new Label
         {
@@ -64,6 +78,16 @@ internal sealed class TrayApplicationContext : ApplicationContext
         };
         _popup.Controls.Add(_value);
 
+        _monitorSelector = new ComboBox
+        {
+            DropDownStyle = ComboBoxStyle.DropDownList,
+            Location = new Point(14, 38),
+            Size = new Size(312, 27),
+            IntegralHeight = false
+        };
+        _monitorSelector.SelectedIndexChanged += (_, _) => MonitorSelectionChanged();
+        _popup.Controls.Add(_monitorSelector);
+
         _slider = new TrackBar
         {
             Minimum = 0,
@@ -71,7 +95,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
             TickStyle = TickStyle.None,
             SmallChange = 1,
             LargeChange = 5,
-            Location = new Point(12, 38),
+            Location = new Point(12, 68),
             Size = new Size(316, 42),
             Value = 50
         };
@@ -87,21 +111,14 @@ internal sealed class TrayApplicationContext : ApplicationContext
 
         _status = new Label
         {
-            Location = new Point(15, 87),
-            Size = new Size(310, 30),
+            Location = new Point(15, 112),
+            Size = new Size(310, 34),
             Text = "Procurando monitores compatíveis..."
         };
         _popup.Controls.Add(_status);
 
         _applyTimer = new System.Windows.Forms.Timer { Interval = 250 };
-        _applyTimer.Tick += (_, _) =>
-        {
-            _applyTimer.Stop();
-            var result = MonitorBrightness.SetAll(_slider.Value);
-            _status.Text = result > 0
-                ? $"Brilho aplicado em {result} monitor(es)."
-                : "Sem resposta. Verifique se DDC/CI está ativo nas telas.";
-        };
+        _applyTimer.Tick += ApplyTimerTick;
 
         _menu = new ContextMenuStrip();
         var openItem = new ToolStripMenuItem("Ajustar brilho");
@@ -133,19 +150,66 @@ internal sealed class TrayApplicationContext : ApplicationContext
 
     private void ShowPopup()
     {
+        if (_closing || _popup.IsDisposed)
+            return;
+
         var screen = Screen.FromPoint(Cursor.Position);
         var area = screen.WorkingArea;
         _popup.Location = new Point(
             Math.Max(area.Left, area.Right - _popup.Width - 8),
             Math.Max(area.Top, area.Bottom - _popup.Height - 8));
-        _popup.Show();
+        if (!_popup.Visible)
+            _popup.Show();
         _popup.Activate();
     }
 
     private void RefreshMonitors(bool showPopup)
     {
-        var monitors = MonitorBrightness.ReadAll();
-        if (monitors.Count == 0)
+        if (_closing || _popup.IsDisposed)
+            return;
+
+        var previousIndex = (_monitorSelector.SelectedItem as MonitorChoice)?.PhysicalIndex;
+        _monitors = MonitorBrightness.ReadAll();
+        _settingInitialValue = true;
+        _monitorSelector.BeginUpdate();
+        try
+        {
+            _monitorSelector.Items.Clear();
+            _monitorSelector.Items.Add(new MonitorChoice(null, "Todas as telas (igual)"));
+
+            for (var i = 0; i < _monitors.Count; i++)
+            {
+                var monitor = _monitors[i];
+                _monitorSelector.Items.Add(new MonitorChoice(
+                    monitor.Index,
+                    $"Tela {i + 1} — {monitor.Name}"));
+            }
+
+            var selectedItem = 0;
+            if (previousIndex.HasValue)
+            {
+                for (var i = 1; i < _monitorSelector.Items.Count; i++)
+                {
+                    if (_monitorSelector.Items[i] is MonitorChoice choice && choice.PhysicalIndex == previousIndex)
+                    {
+                        selectedItem = i;
+                        break;
+                    }
+                }
+            }
+            _monitorSelector.SelectedIndex = selectedItem;
+
+            _monitorSelector.Enabled = _monitors.Count > 0;
+            _slider.Enabled = _monitors.Count > 0;
+            UpdateSliderFromSelection();
+        }
+        finally
+        {
+            _monitorSelector.EndUpdate();
+            _settingInitialValue = false;
+        }
+
+        if (_monitors.Count == 0)
         {
             _status.Text = "Nenhum monitor compatível. Ative DDC/CI no menu das telas.";
             _tray.BalloonTipTitle = "Brilho das telas";
@@ -156,29 +220,86 @@ internal sealed class TrayApplicationContext : ApplicationContext
         }
         else
         {
-            var levels = monitors
-                .Where(m => m.Maximum > m.Minimum)
-                .Select(m => 100d * (m.Current - m.Minimum) / (m.Maximum - m.Minimum))
-                .ToArray();
-            if (levels.Length > 0)
-            {
-                var average = (int)Math.Round(levels.Average());
-                _settingInitialValue = true;
-                try
-                {
-                    _slider.Value = Math.Clamp(average, _slider.Minimum, _slider.Maximum);
-                }
-                finally
-                {
-                    _settingInitialValue = false;
-                }
-            }
-            _value.Text = $"{_slider.Value}%";
-            _status.Text = $"{monitors.Count} monitor(es) compatível(is). Mova a barra para ajustar.";
+            UpdateSelectionStatus();
         }
 
         if (showPopup)
             ShowPopup();
+    }
+
+    private void MonitorSelectionChanged()
+    {
+        if (_settingInitialValue || _closing || _popup.IsDisposed)
+            return;
+
+        _settingInitialValue = true;
+        try
+        {
+            UpdateSliderFromSelection();
+        }
+        finally
+        {
+            _settingInitialValue = false;
+        }
+
+        UpdateSelectionStatus();
+    }
+
+    private void ApplyTimerTick(object? sender, EventArgs e)
+    {
+        _applyTimer.Stop();
+        if (_closing || _popup.IsDisposed)
+            return;
+
+        var selected = _monitorSelector.SelectedItem as MonitorChoice;
+        var result = MonitorBrightness.SetBrightness(_slider.Value, selected?.PhysicalIndex);
+        _status.Text = result > 0
+            ? selected?.PhysicalIndex is null
+                ? $"Brilho aplicado em {result} monitor(es)."
+                : "Brilho aplicado à tela selecionada."
+            : "Sem resposta. Verifique se DDC/CI está ativo na tela.";
+    }
+
+    private void UpdateSliderFromSelection()
+    {
+        var selected = _monitorSelector.SelectedItem as MonitorChoice;
+        var targets = selected?.PhysicalIndex is int index
+            ? _monitors.Where(monitor => monitor.Index == index).ToArray()
+            : _monitors.ToArray();
+
+        var levels = targets
+            .Where(monitor => monitor.Maximum > monitor.Minimum)
+            .Select(monitor => 100d * (monitor.Current - monitor.Minimum) / (monitor.Maximum - monitor.Minimum))
+            .ToArray();
+
+        if (levels.Length == 0)
+        {
+            _value.Text = "--%";
+            return;
+        }
+
+        var average = (int)Math.Round(levels.Average());
+        _slider.Value = Math.Clamp(average, _slider.Minimum, _slider.Maximum);
+        _value.Text = $"{_slider.Value}%";
+    }
+
+    private void UpdateSelectionStatus()
+    {
+        if (_monitors.Count == 0)
+        {
+            _status.Text = "Nenhum monitor compatível. Ative DDC/CI no menu das telas.";
+            return;
+        }
+
+        var selected = _monitorSelector.SelectedItem as MonitorChoice;
+        _status.Text = selected?.PhysicalIndex is null
+            ? $"{_monitors.Count} tela(s) compatível(is). Ajuste todas por igual."
+            : "Ajustando somente a tela selecionada.";
+    }
+
+    private sealed record MonitorChoice(int? PhysicalIndex, string DisplayName)
+    {
+        public override string ToString() => DisplayName;
     }
 
     protected override void ExitThreadCore()
@@ -186,6 +307,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
         if (!_closing)
         {
             _closing = true;
+            _applyTimer.Tick -= ApplyTimerTick;
             _applyTimer.Stop();
             _tray.Visible = false;
             _tray.Dispose();
@@ -276,11 +398,12 @@ internal static class MonitorBrightness
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool DestroyPhysicalMonitors(uint count, [In] PhysicalMonitor[] monitors);
 
-    internal sealed record MonitorInfo(string Name, uint Minimum, uint Current, uint Maximum);
+    internal sealed record MonitorInfo(int Index, string Name, uint Minimum, uint Current, uint Maximum);
 
     internal static List<MonitorInfo> ReadAll()
     {
         var results = new List<MonitorInfo>();
+        var physicalIndex = 0;
         MonitorEnumProc callback = (hMonitor, _, _, _) =>
         {
             if (!GetNumberOfPhysicalMonitorsFromHMONITOR(hMonitor, out var count) || count == 0)
@@ -288,14 +411,18 @@ internal static class MonitorBrightness
 
             var physical = new PhysicalMonitor[checked((int)count)];
             if (!GetPhysicalMonitorsFromHMONITOR(hMonitor, count, physical))
+            {
+                physicalIndex += checked((int)count);
                 return true;
+            }
 
             try
             {
                 foreach (var monitor in physical)
                 {
+                    var index = physicalIndex++;
                     if (GetMonitorBrightness(monitor.Handle, out var minimum, out var current, out var maximum))
-                        results.Add(new MonitorInfo(monitor.Description ?? "Monitor", minimum, current, maximum));
+                        results.Add(new MonitorInfo(index, monitor.Description ?? "Monitor", minimum, current, maximum));
                 }
             }
             finally
@@ -310,9 +437,10 @@ internal static class MonitorBrightness
         return results;
     }
 
-    internal static int SetAll(int percentage)
+    internal static int SetBrightness(int percentage, int? targetIndex)
     {
         var changed = 0;
+        var physicalIndex = 0;
         MonitorEnumProc callback = (hMonitor, _, _, _) =>
         {
             if (!GetNumberOfPhysicalMonitorsFromHMONITOR(hMonitor, out var count) || count == 0)
@@ -320,12 +448,19 @@ internal static class MonitorBrightness
 
             var physical = new PhysicalMonitor[checked((int)count)];
             if (!GetPhysicalMonitorsFromHMONITOR(hMonitor, count, physical))
+            {
+                physicalIndex += checked((int)count);
                 return true;
+            }
 
             try
             {
                 foreach (var monitor in physical)
                 {
+                    var index = physicalIndex++;
+                    if (targetIndex.HasValue && index != targetIndex.Value)
+                        continue;
+
                     if (!GetMonitorBrightness(monitor.Handle, out var minimum, out _, out var maximum))
                         continue;
 
@@ -346,3 +481,4 @@ internal static class MonitorBrightness
         return changed;
     }
 }
+

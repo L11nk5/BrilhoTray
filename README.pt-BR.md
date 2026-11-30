@@ -1,14 +1,15 @@
 # BrilhoTray
 
-**Um controle leve na bandeja do Windows para igualar o brilho de monitores DDC/CI.**
+**Um controle leve na bandeja do Windows para escolher e ajustar o brilho de monitores DDC/CI.**
 
 [Read in English](README.md)
 
-O BrilhoTray coloca uma barra de brilho junto à área de notificação do Windows. Mova o controle uma vez para aplicar o mesmo percentual de brilho a todos os monitores compatíveis conectados.
+O BrilhoTray coloca uma barra de brilho junto à área de notificação do Windows. Escolha uma tela para ajustar somente ela ou selecione todas para aplicar o mesmo percentual às telas compatíveis.
 
 ## Recursos
 
-- Uma barra na bandeja aplica o mesmo nível de brilho a todos os monitores DDC/CI detectados.
+- Escolha uma tela individualmente ou ajuste todas as telas DDC/CI compatíveis por igual.
+- A barra mostra o nível atual da tela selecionada ou a média das telas quando todas estão selecionadas.
 - Abre perto da área de notificação e respeita a faixa de brilho informada por cada monitor.
 - Opções de iniciar com o Windows e criar atalho na área de trabalho durante a instalação.
 - Instalador independente para Windows x64; não é preciso instalar o runtime do .NET à parte.
@@ -25,7 +26,7 @@ O BrilhoTray coloca uma barra de brilho junto à área de notificação do Windo
 
 Baixe `BrilhoTray-Setup-<versão>.exe` na página de [Releases](../../releases) e execute. A instalação oferece a opção de criar um atalho para iniciar com o Windows. Depois, abra o BrilhoTray pelo menu Iniciar; o ícone de sol aparecerá na área de notificação. Se o Windows ocultar o ícone, abra o menu de ícones ocultos e arraste-o para a área visível.
 
-Clique com o botão esquerdo no sol para abrir a barra. Clique com o botão direito para atualizar a detecção dos monitores ou sair.
+Clique com o botão esquerdo no sol para abrir o controle. Use a lista para escolher uma tela ou selecione **Todas as telas (igual)**. Clique com o botão direito para atualizar a detecção dos monitores ou sair.
 
 ## Compilar o projeto
 
@@ -39,8 +40,9 @@ O aplicativo independente será publicado em `work/publish/` e o instalador ser�
 
 ## Releases no GitHub
 
-Crie e publique uma Release no GitHub com uma tag de versão, por exemplo `v1.0.0`. O fluxo de GitHub Actions incluído compila o instalador do Windows e o anexa à Release.
+Crie e publique uma Release no GitHub com uma tag de versão, por exemplo `v1.1.0`. O fluxo de GitHub Actions incluído compila o instalador do Windows e o anexa à Release.
 
 ## Licença
 
 MIT. Consulte [LICENSE](LICENSE).
+

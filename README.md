@@ -1,14 +1,15 @@
 # BrilhoTray
 
-**A lightweight Windows tray app for matching brightness across DDC/CI monitors.**
+**A lightweight Windows tray app to select and adjust brightness on DDC/CI monitors.**
 
 [Leia em português](README.pt-BR.md)
 
-BrilhoTray puts a brightness slider next to the Windows notification area. Move it once to set every compatible connected monitor to the same brightness percentage.
+BrilhoTray puts a brightness slider next to the Windows notification area. Choose one display to adjust it alone, or select all displays to apply the same percentage to every compatible monitor.
 
 ## Features
 
-- One tray slider applies a shared brightness level to all detected DDC/CI monitors.
+- Select one display individually or set the same brightness on all compatible DDC/CI displays.
+- The slider shows the selected display's current level, or the average when all displays are selected.
 - Opens beside the notification area and uses each monitor's reported brightness range.
 - Optional Windows startup and desktop shortcuts during installation.
 - Self-contained x64 Windows installer; no separate .NET runtime installation is needed.
@@ -25,7 +26,7 @@ BrilhoTray puts a brightness slider next to the Windows notification area. Move 
 
 Download `BrilhoTray-Setup-<version>.exe` from the [Releases](../../releases) page and run it. The setup can add an optional startup shortcut. After installation, open BrilhoTray from the Start menu; its sun icon appears in the notification area. If Windows hides the icon, open the tray's hidden-icons menu and drag it into view.
 
-Left-click the sun icon to open the slider. Right-click it to refresh monitor detection or exit the app.
+Left-click the sun icon to open the control. Use the list to choose one display or select **All displays (same level)**. Right-click the icon to refresh monitor detection or exit the app.
 
 ## Build from source
 
@@ -39,8 +40,9 @@ The self-contained application is published to `work/publish/`; the installer is
 
 ## GitHub releases
 
-Create and publish a GitHub Release with a version tag such as `v1.0.0`. The included GitHub Actions workflow builds the Windows installer and attaches it to that Release.
+Create and publish a GitHub Release with a version tag such as `v1.1.0`. The included GitHub Actions workflow builds the Windows installer and attaches it to that Release.
 
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
